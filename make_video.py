@@ -310,7 +310,7 @@ mp4 = f"{OUT}/video.mp4"
 fc += f";[base]ass={OUT}/subs.ass[vout]"
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + inputs + ["-i", wav,
     "-filter_complex", fc, "-map", "[vout]", "-map", f"{len(seq)}:a",
-    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "21",
+    "-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "veryfast", "-crf", "23", "-maxrate", "1300k", "-bufsize", "2600k",
     "-c:a", "aac", "-b:a", "160k", "-t", f"{dur:.2f}", mp4], check=True)
 size = os.path.getsize(mp4)
 log("rendered", mp4, size, "bytes")
