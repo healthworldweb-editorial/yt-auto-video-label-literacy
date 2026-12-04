@@ -149,7 +149,7 @@ Rules:
 - Then give 4 to 6 clear, practical steps or tips, in plain words, with a short example where it helps.
 - No affiliate links, no product promotion, no sales language. Do not mention disclosures.
 - NEVER use these words at all, not even in negations: cure, cures, treat, treats, heal, heals, diagnose, miracle, guaranteed, proven to work, doctor recommended, lose X pounds, any dosage numbers, any invented statistics, prices, brand claims or income promises.
-- For any health-related point, say to ask a doctor or pharmacist.
+- Do not mention doctors or pharmacists unless the topic itself is about health or labels; then say once to ask a qualified professional.
 - End with one friendly closing sentence that invites the viewer to watch the next how-to video.
 
 Return ONLY JSON with keys:
