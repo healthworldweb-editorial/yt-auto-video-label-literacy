@@ -23,7 +23,8 @@
   {
    "id": 4,
    "title": "Ingredient order: why it matters",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-04T16:33:42Z"
   },
   {
    "id": 5,
