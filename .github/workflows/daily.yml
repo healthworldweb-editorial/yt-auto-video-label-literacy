@@ -1,0 +1,60 @@
+name: daily-howto-label-literacy
+on:
+  schedule:
+    # 09:30,15:30,21:30 UTC, one how-to video per slot (phase 1: first slot only)
+    - cron: "30 9,15,21 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fonts + ffmpeg
+        run: for i in 1 2 3; do timeout 240 sh -c 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core' && break || sleep 10; done
+      - name: Make and upload how-to video
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          PRIVACY: ${{ vars.PRIVACY || 'private' }}
+          SCHEDULE_AHEAD: ${{ vars.SCHEDULE_AHEAD || '0' }}
+          SLOT_HOURS_UTC: ${{ vars.SLOT_HOURS_UTC || '9,15,21' }}
+          CHANNEL_NAME: Label Literacy Editorial
+          BUFFER_DAYS: ${{ vars.BUFFER_DAYS || '3' }}
+          PUBLISH_AT_MINUTES: ${{ vars.PUBLISH_AT_MINUTES || '' }}
+        run: python3 make_video.py
+      - name: Save rotation state (keeps schedule alive)
+        run: |
+          git config user.name "yt-auto-video"
+          git config user.email "bot@users.noreply.github.com"
+          git add content/state.json content/scheduled.json content/used.log content/topics.json || git add content/state.json
+          git commit -m "state: $(date -u +%F_%H%M)" || echo "no state change"
+          git push || echo "push failed (non-fatal)"
+      - name: Backup video to GitHub release (for TeraBox sweep)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f out/video.mp4 ] || { echo "no video, skip backup"; exit 0; }
+          VID=$(python3 -c "import json;print(json.load(open('content/state.json'))['last']['video'].rsplit('/',1)[-1])")
+          [ -n "$VID" ] || exit 0
+          ffmpeg -y -loglevel error -ss 2 -i out/video.mp4 -frames:v 1 out/thumb.jpg || true
+          python3 - <<'PY'
+          import json,os
+          vid=json.load(open("content/state.json"))["last"]
+          meta=json.load(open("out/meta.json")) if os.path.exists("out/meta.json") else {}
+          json.dump({"video_id":vid["video"].rsplit("/",1)[-1],"url":vid["video"],"product":vid.get("product"),"niche":vid.get("niche"),"run":vid.get("run"),"privacy":vid.get("privacy"),"repo":os.environ.get("GITHUB_REPOSITORY"),"meta":meta},open("out/spec.json","w"),ensure_ascii=False,indent=1)
+          PY
+          FILES="out/video.mp4 out/spec.json"; [ -f out/thumb.jpg ] && FILES="$FILES out/thumb.jpg"
+          gh release create "v-$VID" $FILES --title "$VID" --notes "Backup of https://youtu.be/$VID" || gh release upload "v-$VID" $FILES --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: video, path: out/ }
+
+

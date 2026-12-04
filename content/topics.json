@@ -1,0 +1,156 @@
+{
+ "channel": "label-literacy",
+ "rules": "Beginner how-to video. Calm, plain, honest. No medical claims; for health topics advise asking a doctor or pharmacist. No invented stats, prices or brand claims. No Shorts. Affiliate link only if a real owned page fits; otherwise none.",
+ "topics": [
+  {
+   "id": 1,
+   "title": "How to read a nutrition facts label step by step",
+   "status": "pending"
+  },
+  {
+   "id": 2,
+   "title": "Serving size traps on food labels",
+   "status": "pending"
+  },
+  {
+   "id": 3,
+   "title": "What is added sugar on a label",
+   "status": "pending"
+  },
+  {
+   "id": 4,
+   "title": "Ingredient order: why it matters",
+   "status": "pending"
+  },
+  {
+   "id": 5,
+   "title": "What does low fat or reduced fat really mean",
+   "status": "pending"
+  },
+  {
+   "id": 6,
+   "title": "How to read an allergen label",
+   "status": "pending"
+  },
+  {
+   "id": 7,
+   "title": "What does sell by vs use by vs best before mean",
+   "status": "pending"
+  },
+  {
+   "id": 8,
+   "title": "How to compare two cereals by label",
+   "status": "pending"
+  },
+  {
+   "id": 9,
+   "title": "What is a daily value percent",
+   "status": "pending"
+  },
+  {
+   "id": 10,
+   "title": "How to spot hidden sugar names",
+   "status": "pending"
+  },
+  {
+   "id": 11,
+   "title": "What does organic mean on a label (basics)",
+   "status": "pending"
+  },
+  {
+   "id": 12,
+   "title": "What does natural flavors mean",
+   "status": "pending"
+  },
+  {
+   "id": 13,
+   "title": "How to read sodium on a label",
+   "status": "pending"
+  },
+  {
+   "id": 14,
+   "title": "How to tell whole grain from made with whole grain",
+   "status": "pending"
+  },
+  {
+   "id": 15,
+   "title": "Protein per serving: how to compare",
+   "status": "pending"
+  },
+  {
+   "id": 16,
+   "title": "How to read a supplement facts panel",
+   "status": "pending"
+  },
+  {
+   "id": 17,
+   "title": "What does gluten free mean on a label",
+   "status": "pending"
+  },
+  {
+   "id": 18,
+   "title": "How to read a juice label",
+   "status": "pending"
+  },
+  {
+   "id": 19,
+   "title": "How to compare yogurt labels",
+   "status": "pending"
+  },
+  {
+   "id": 20,
+   "title": "How to read calories per serving vs per package",
+   "status": "pending"
+  },
+  {
+   "id": 21,
+   "title": "Why zero calories can still list sugar alcohols",
+   "status": "pending"
+  },
+  {
+   "id": 22,
+   "title": "What does non-GMO label mean",
+   "status": "pending"
+  },
+  {
+   "id": 23,
+   "title": "How to read a bread label",
+   "status": "pending"
+  },
+  {
+   "id": 24,
+   "title": "How to read a snack bar label",
+   "status": "pending"
+  },
+  {
+   "id": 25,
+   "title": "What is fiber on the label and why it matters",
+   "status": "pending"
+  },
+  {
+   "id": 26,
+   "title": "How to read a frozen meal label",
+   "status": "pending"
+  },
+  {
+   "id": 27,
+   "title": "How to compare plant milks by label",
+   "status": "pending"
+  },
+  {
+   "id": 28,
+   "title": "What does fortified mean",
+   "status": "pending"
+  },
+  {
+   "id": 29,
+   "title": "How to read a baby food label (basics)",
+   "status": "pending"
+  },
+  {
+   "id": 30,
+   "title": "How to use a label to keep a food diary",
+   "status": "pending"
+  }
+ ]
+}
