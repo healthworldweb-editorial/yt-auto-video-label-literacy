@@ -16,6 +16,11 @@ jobs:
         run: for i in 1 2 3; do timeout 240 sh -c 'sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core' && break || sleep 10; done
       - name: Edge TTS
         run: pip install -q edge-tts
+      - name: Refresh topic queue (dedupe vs all existing titles)
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python3 refresh_topics.py
       - name: Make and upload how-to video
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
