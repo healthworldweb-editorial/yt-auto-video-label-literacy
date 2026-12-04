@@ -157,7 +157,7 @@ script (the spoken text, plain sentences, no stage directions),
 title (max 85 chars, clear how-to title based on the topic, no clickbait),
 description (3 short lines: what the video teaches, an educational-not-professional-advice line, and leave the last line empty),
 tags (list of 10),
-clip_queries (list of 6 short English stock-video search terms matching the script themes)
+clip_queries (list of 8 literal stock-footage search terms of 2 to 3 plain words each, naming real things a camera can film that match the script, e.g. 'woman grocery shopping', 'hands using calculator', 'elderly woman living room'; never abstract, space, 3D or animation terms)
 """
 def gate_err(m):
     s = re.sub(r"\s+", " ", str(m.get("script", ""))).strip()
@@ -191,47 +191,70 @@ for p in paras:
     if len(cur) + len(p) < 700: cur = (cur + " " + p).strip()
     else: chunks.append(cur); cur = p
 if cur: chunks.append(cur)
-for i, c in enumerate(chunks):
-    j = gem("gemini-2.5-flash-preview-tts", {
-        "contents": [{"parts": [{"text": c}]}],
-        "generationConfig": {"responseModalities": ["AUDIO"],
-            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}})
-    pcm_all += base64.b64decode(j["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
-    log("tts chunk", i + 1, "/", len(chunks))
-with wave.open(wav, "wb") as w:
-    w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm_all)
+def edge_tts_wav():
+    import asyncio, edge_tts
+    parts = []
+    async def go():
+        for i, c in enumerate(chunks):
+            fn = f"{OUT}/voice_{i}.mp3"
+            await edge_tts.Communicate(c, os.environ.get("EDGE_VOICE", "en-US-AriaNeural"), rate="-4%").save(fn)
+            parts.append(fn); log("edge tts chunk", i + 1, "/", len(chunks))
+    asyncio.run(go())
+    lst = f"{OUT}/voice_list.txt"
+    open(lst, "w").write("".join(f"file '{os.path.abspath(p)}'\n" for p in parts))
+    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", lst,
+                           "-ar", "24000", "-ac", "1", wav])
+try:
+    edge_tts_wav()
+except Exception as e:
+    log("edge tts failed, using Gemini TTS:", str(e)[:150])
+    pcm_all = b""
+    for i, c in enumerate(chunks):
+        j = gem("gemini-2.5-flash-preview-tts", {
+            "contents": [{"parts": [{"text": c}]}],
+            "generationConfig": {"responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICE}}}}})
+        pcm_all += base64.b64decode(j["candidates"][0]["content"]["parts"][0]["inlineData"]["data"])
+        log("tts chunk", i + 1, "/", len(chunks))
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(pcm_all)
 dur = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration",
                                      "-of", "csv=p=0", wav]).decode())
 log("voice duration", round(dur, 1), "s")
 if dur < 70 or dur > 220: raise SystemExit(f"GATE FAIL: voice duration {dur:.0f}s outside 70-220s")
 
-# 3. stock clips from Pixabay
-clips = []
-for q in meta["clip_queries"]:
+# 3. stock clips from Pixabay (real footage only, tag-matched, no CGI)
+BAD = {"animation","3d","cgi","render","abstract","space","galaxy","sci-fi","futuristic","particles","loop",
+       "background","neon","glitch","motion graphics","cartoon","fantasy","virtual","hologram","vj","planet","earth"}
+clips = []; seen = set()
+def pick(q):
+    qw = [w for w in re.findall(r"[a-z]+", q.lower()) if len(w) > 2]
+    best = None
+    for vt in ("film",):
+        j = get("https://pixabay.com/api/videos/?" + urllib.parse.urlencode(
+            {"key": PIX, "q": q, "per_page": 20, "safesearch": "true", "video_type": vt}))
+        for hit in j.get("hits", []):
+            tg = [x.strip().lower() for x in hit.get("tags", "").split(",")]
+            tw = set(" ".join(tg).split())
+            if hit["id"] in seen or hit.get("duration", 0) < 5: continue
+            if BAD & (set(tg) | tw): continue
+            v = hit.get("videos", {}).get("medium", {})
+            if not v.get("url"): continue
+            sc = sum(1 for w in qw if w in tw)
+            if sc >= min(2, len(qw)) and (best is None or sc > best[0]): best = (sc, hit, v["url"])
+    return best
+extra = ["person using laptop at desk", "hands writing notes", "woman shopping grocery store", "home living room", "person using smartphone"]
+for q in list(meta["clip_queries"]) + extra:
     if len(clips) >= 8: break
     try:
-        j = get("https://pixabay.com/api/videos/?" + urllib.parse.urlencode(
-            {"key": PIX, "q": q, "per_page": 5, "safesearch": "true"}))
-        for hit in j.get("hits", []):
-            v = hit.get("videos", {}).get("medium", {})
-            if v.get("url") and hit.get("duration", 0) >= 4:
-                fn = f"{CLIPS}/{hit['id']}.mp4"
-                if not os.path.exists(fn):
-                    dl(v["url"], fn)
-                clips.append(fn); break
+        r = pick(q)
+        if not r: log("no clean match", q); continue
+        sc, hit, url = r
+        fn = f"{CLIPS}/{hit['id']}.mp4"
+        if not os.path.exists(fn): dl(url, fn)
+        seen.add(hit["id"]); clips.append(fn)
     except Exception as e:
         log("pixabay miss", q, str(e)[:120])
-# top up from the committed fallback library when the live fetch is short/blocked
-LIB = sorted(glob.glob("content/clips/*.mp4"))
-if len(clips) < 8 and LIB:
-    rot = n % len(LIB)
-    lib = LIB[rot:] + LIB[:rot]
-    for f in lib:
-        if len(clips) >= 8: break
-        dst = f"{CLIPS}/{os.path.basename(f)}"
-        if not os.path.exists(dst): shutil.copy(f, dst)
-        if dst not in clips: clips.append(dst)
-    log("library top-up, clips:", len(clips))
 log("clips:", len(clips))
 if len(clips) < 3: raise SystemExit("GATE FAIL: fewer than 3 stock clips")
 
