@@ -60,6 +60,18 @@ jobs:
           PY
           FILES="out/video.mp4 out/spec.json"; [ -f out/thumb.jpg ] && FILES="$FILES out/thumb.jpg"
           gh release create "v-$VID" $FILES --title "$VID" --notes "Backup of https://youtu.be/$VID" || gh release upload "v-$VID" $FILES --clobber
+      - name: Mirror video to public backup repo (fetchable by backup agent)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.MIRROR_TOKEN }}
+        run: |
+          [ -f out/video.mp4 ] || { echo "no video, skip mirror"; exit 0; }
+          VID=$(python3 -c "import json;print(json.load(open('content/state.json'))['last']['video'].rsplit('/',1)[-1])")
+          [ -n "$VID" ] || exit 0
+          FILES="out/video.mp4 out/spec.json"; [ -f out/thumb.jpg ] && FILES="$FILES out/thumb.jpg"
+          TAG="${GITHUB_REPOSITORY#*/}--$VID"
+          gh release create "$TAG" $FILES -R healthworldweb-editorial/yt-backup-public --title "$TAG" --notes "Backup of https://youtu.be/$VID" || gh release upload "$TAG" $FILES -R healthworldweb-editorial/yt-backup-public --clobber
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: video, path: out/ }
