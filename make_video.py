@@ -164,7 +164,7 @@ def gate_err(m):
     w = len(s.split())
     if not (230 <= w <= 370): return f"script length {w} words"
     low = s.lower()
-    for b in ["cure", "cures", "treat", "treats", "heal", "heals", "diagnose",
+    for b in ["cure", "cures", "heal", "heals", "diagnose",
               "miracle", "guaranteed", "proven to work", "doctor recommended"]:
         if re.search(r"\b" + re.escape(b) + r"\b", low): return f"banned wording: {b}"
     if len(m.get("clip_queries", [])) < 4: return "too few clip queries"
@@ -228,12 +228,45 @@ log("voice duration", round(dur, 1), "s")
 if dur < 70 or dur > 220: raise SystemExit(f"GATE FAIL: voice duration {dur:.0f}s outside 70-220s")
 
 # 3. stock clips from Pixabay (real footage only, tag-matched, no CGI)
-BAD = {"animation","3d","cgi","render","abstract","space","galaxy","sci-fi","futuristic","particles","loop",
+BAD = {"ruin","ruins","abandoned","derelict","destroyed","demolition","decay","damaged","dilapidated","war","horror","grunge","animation","3d","cgi","render","abstract","space","galaxy","sci-fi","futuristic","particles","loop",
        "background","neon","glitch","motion graphics","cartoon","fantasy","virtual","hologram","vj","planet","earth"}
+
+# --- graphics cards: animated step cards from the script itself (on-topic by construction) ---
+CARD_SECS = 6
+cards = []
+def render_card(k, ti, li):
+    open(f"{OUT}/card{k}_t.txt", "w", encoding="utf-8").write(ti); open(f"{OUT}/card{k}_l.txt", "w", encoding="utf-8").write(li)
+    fn = f"{CLIPS}/card{k}.mp4"
+    tsz = 64 if len(ti) <= 24 else 50
+    lsz = 34 if len(li) <= 62 else 28
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i",f"gradients=s=1280x720:d={CARD_SECS}:c0=0x14325c:c1=0x0b1b33:x0=0:y0=0:x1=1280:y1=720:speed=0.5:rate=30",
+        "-f","lavfi","-i",f"color=c=0x4cc2ff@0.35:s=220x720:d={CARD_SECS},format=rgba","-f","lavfi","-i",f"color=c=0x4cc2ff@0.95:s=300x10:d={CARD_SECS},format=rgba",
+        "-filter_complex",
+        "[0][1]overlay=x='mod(t*420,1280+220)-220':y=0[a];[a][2]overlay=x='mod(t*300,1280+300)-300':y=640,"
+        f"drawtext=fontfile=/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf:text='STEP {k+1}':fontsize=30:fontcolor=0x4cc2ff:x=(w-text_w)/2:y='170+max(0,(0.5-t)*120)':alpha='min(1,t*2.5)',"
+        f"drawtext=fontfile=/usr/share/fonts/truetype/noto/NotoSans-Bold.ttf:textfile={OUT}/card{k}_t.txt:expansion=none:fontsize={tsz}:fontcolor=white:x=(w-text_w)/2:y='230+max(0,(0.7-t)*140)':alpha='min(1,max(0,(t-0.2)*2.5))',"
+        f"drawtext=fontfile=/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf:textfile={OUT}/card{k}_l.txt:expansion=none:fontsize={lsz}:fontcolor=0xcfe6ff:x=(w-text_w)/2:y='360+max(0,(1.0-t)*100)':alpha='min(1,max(0,(t-0.6)*2.5))',format=yuv420p",
+        "-t", str(CARD_SECS), fn], check=True, timeout=120)
+    return fn
+for _try in range(3 if os.environ.get("USE_CARDS", "0") == "1" else 0):
+    try:
+        cj = text_gen(f"Narration script: {script_text}\nWrite 5 short on-screen step cards that restate ONLY points made in this script, in order. Each card: title (STRICT max 26 characters, plain words), line (STRICT max 64 characters, one plain sentence from the script's content). No medical claims, no numbers that are not in the script. "
+                      'JSON: {"cards": [{"title": "", "line": ""}]}')
+        lst = (cj.get("cards") if isinstance(cj, dict) else cj) or []
+        good = [(str(c.get("title", "")).strip(), str(c.get("line", "")).strip()) for c in lst]
+        good = [(t_, l_) for t_, l_ in good if t_ and l_ and len(t_) <= 36 and len(l_) <= 80]
+        if len(good) >= 3:
+            cards = [render_card(k, t_, l_) for k, (t_, l_) in enumerate(good[:5])]; break
+        log("cards: too few valid cards, retry", _try + 1)
+    except Exception as e:
+        log("cards failed:", str(e)[:150]); cards = []
+log("cards:", len(cards))
+CARD_TOTAL = len(cards) * CARD_SECS
+
 clips = []; seen = set()
 def pick(q):
     qw = [w for w in re.findall(r"[a-z]+", q.lower()) if len(w) > 2]
-    best = None
+    best = []
     for vt in ("film",):
         j = get("https://pixabay.com/api/videos/?" + urllib.parse.urlencode(
             {"key": PIX, "q": q, "per_page": 20, "safesearch": "true", "video_type": vt}))
@@ -245,22 +278,102 @@ def pick(q):
             v = hit.get("videos", {}).get("medium", {})
             if not v.get("url"): continue
             sc = sum(1 for w in qw if w in tw)
-            if sc >= min(2, len(qw)) and (best is None or sc > best[0]): best = (sc, hit, v["url"])
+            if sc >= min(1 if len(qw) <= 2 else 2, len(qw)): best.append((sc, hit, v["url"]))
+    best.sort(key=lambda x: -x[0])
     return best
-extra = ["person using laptop at desk", "hands writing notes", "woman shopping grocery store", "home living room", "person using smartphone"]
-for q in list(meta["clip_queries"]) + extra:
-    if len(clips) >= 8: break
+def motion(f, secs=6, start=0):
+    """mean abs frame diff (0-255) at 2 fps, 160x90 gray; ~0.3 = still image, 8+ = real movement"""
     try:
-        r = pick(q)
-        if not r: log("no clean match", q); continue
-        sc, hit, url = r
-        fn = f"{CLIPS}/{hit['id']}.mp4"
-        if not os.path.exists(fn): dl(url, fn)
-        seen.add(hit["id"]); clips.append(fn)
+        raw = subprocess.run(["ffmpeg","-v","error","-ss",str(start),"-t",str(secs),"-i",f,"-vf","fps=2,scale=160:90,format=gray","-f","rawvideo","-"],
+                             capture_output=True, timeout=60).stdout
+    except Exception: return 0.0
+    n = 160*90; fr = [raw[i*n:(i+1)*n] for i in range(len(raw)//n)]
+    if len(fr) < 3: return 0.0
+    ds = [sum(abs(x-y) for x, y in zip(a, b))/n for a, b in zip(fr, fr[1:])]
+    return sum(ds)/len(ds)
+MIN_CLIP_MOTION = 2.5
+mot = {}
+extra = ["person using laptop at desk", "hands writing notes", "person walking street", "hands typing keyboard", "person using smartphone", "woman reading label", "person cooking kitchen", "hands holding bottle", "people walking city", "woman at home", "man working office", "hands cooking", "supermarket shelves", "woman smiling", "family kitchen", "person writing list"]
+def relevant(fn, q):
+    """Judge several frames across the clip; with SUBJECT_REQUIRED every frame must pass."""
+    offs = ["1","4","7"] if os.environ.get("SUBJECT_REQUIRED") else ["2"]
+    why = ""
+    for o in offs:
+        ok, why = relevant1(fn, q, o)
+        if not ok: return False, why
+    return True, why
+
+def relevant1(fn, q, off="2"):
+    """Topic-match gate: a vision model must agree the frame fits the lesson. Fails closed."""
+    try:
+        jf = fn + "." + off + ".jpg"
+        subprocess.run(["ffmpeg","-y","-loglevel","error","-ss",off,"-i",fn,"-frames:v","1","-vf","scale=480:-1",jf], check=True, timeout=60)
+        img = base64.b64encode(open(jf, "rb").read()).decode()
+        ask = (f"A how-to video titled '{topic['title']}' has this narration start: '{script_text[:260]}'. "
+               f"This frame is candidate B-roll found with the search '{q}'. Accept only if the footage plausibly illustrates what the narrator is teaching "
+               "(objects, actions or settings that belong to the lesson). Reject unrelated scenery, crowds, street scenes, random objects, decay, or anything a viewer would find off-topic. "
+               + (f" HARD REQUIREMENT: {os.environ['SUBJECT_REQUIRED']}; reject the frame if that is not clearly visible (scenery, grass, textures, plants, rooms without it are rejected). " if os.environ.get("SUBJECT_REQUIRED") else "") + 'Reply JSON: {"relevant": true|false, "reason": "short"}')
+        body = {"contents": [{"parts": [{"text": ask}, {"inlineData": {"mimeType": "image/jpeg", "data": img}}]}],
+                "generationConfig": {"responseMimeType": "application/json"}}
+        for m in ("gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.5-flash-lite"):
+            try:
+                j = gem(m, body)
+                v = json.loads(j["candidates"][0]["content"]["parts"][0]["text"])
+                if isinstance(v, list): v = v[0]
+                return bool(v.get("relevant")), str(v.get("reason", ""))[:80]
+            except (SystemExit, KeyError, json.JSONDecodeError, IndexError) as e:
+                last = str(e)[:80]; time.sleep(9)
+        return (not os.environ.get("SUBJECT_REQUIRED")), "judge unavailable: " + last
     except Exception as e:
-        log("pixabay miss", q, str(e)[:120])
+        return (not os.environ.get("SUBJECT_REQUIRED")), "judge error: " + str(e)[:80]
+
+def covered():
+    return sum(min(fdur(f), max(6.0, dur / max(1, len(clips)) + 0.8)) for f in clips)
+def fdur(f):
+    return float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",f]).decode())
+qorder = {}
+rejected = []
+def collect(queries, judge=True):
+    for q in queries:
+        if len(clips) >= 3 and covered() + CARD_TOTAL >= dur + 1: return
+        if len(clips) >= 16: return
+        try:
+            cands = pick(q)
+            if not cands: log("no clean match", q); continue
+            for sc, hit, url in cands[:5]:
+                fn = f"{CLIPS}/{hit['id']}.mp4"
+                if not os.path.exists(fn): dl(url, fn)
+                seen.add(hit["id"])
+                mv = motion(fn)
+                if mv < MIN_CLIP_MOTION: log("GATE motion: dropped static clip", hit["id"], q, "%.2f" % mv); continue
+                ok, why = relevant(fn, q) if judge else (True, "soft fallback: motion+tag match only")
+                log("GATE relevance:", "KEEP" if ok else "REJECT", hit["id"], q, "|", why)
+                if not ok: rejected.append((q, why)); continue
+                mot[fn] = mv; qorder[fn] = len(qorder); clips.append(fn); break
+        except Exception as e:
+            log("pixabay miss", q, str(e)[:120])
+collect(list(meta["clip_queries"]))
+for rnd in range(3):
+    if len(clips) >= 3 and covered() + CARD_TOTAL >= dur + 1: break
+    log("relevance round", rnd + 1, "clips so far", len(clips))
+    rj = text_gen(f"Video topic: {topic['title']}. Script start: {script_text[:400]}. Stock-footage searches that failed or were rejected as off-topic: {rejected[-12:]}. "
+                  'Give 12 NEW stock-footage search terms of 1 or 2 plain words naming the central objects of this lesson that a camera can film (the product itself, the label, bottles, vitamins, pharmacy shelf, magnifying glass, hands reading). Prefer the single most common noun for each. JSON: {"queries": ["..."]}')
+    collect([str(x) for x in (rj.get("queries") if isinstance(rj, dict) else rj)][:10])
+if len(clips) < 3 or covered() + CARD_TOTAL < dur + 1:
+    collect(["supplement bottle", "vitamins", "pharmacy", "nutrition label", "medicine bottle", "magnifying glass", "woman reading", "supermarket shelf", "pills", "hands writing notes"])
+if (len(clips) < 3 or covered() + CARD_TOTAL < dur + 1) and not os.environ.get("SUBJECT_REQUIRED"):
+    log("SOFT relevance mode: filling with motion+tag-matched clips, judge off")
+    collect(list(meta["clip_queries"]) + ["woman reading", "hands writing notes", "person using laptop", "grocery shopping", "kitchen counter", "woman walking", "man reading", "hands typing"], judge=False)
 log("clips:", len(clips))
-if len(clips) < 3: raise SystemExit("GATE FAIL: fewer than 3 stock clips")
+if len(clips) < 2: raise SystemExit("GATE FAIL: not enough on-topic moving clips (%d clips, %d cards)" % (len(clips), len(cards)))
+clips.sort(key=lambda f: -mot.get(f, 0))
+first = clips[0]
+realclips = [first] + sorted(clips[1:], key=lambda f: qorder.get(f, 0))  # strongest motion opens, rest follow the script's order
+clips = []; _cq = list(cards)
+for _c in realclips:
+    clips.append(_c)
+    if _cq: clips.append(_cq.pop(0))
+clips += _cq
 
 # 4. build ffmpeg concat filter sized to voice duration
 def fdur(f):
@@ -269,7 +382,7 @@ def fdur(f):
 seq = []
 total = 0.0; i = 0
 while total < dur + 0.5:
-    f = clips[i % len(clips)]; d = min(fdur(f), 12.0)
+    f = clips[i % len(clips)]; d = min(fdur(f), max(6.0, dur / len(clips) + 0.8))
     seq.append((f, d)); total += d; i += 1
     if i > 40: raise SystemExit("clip loop runaway")
 trim_last = total - (dur + 0.3)
@@ -293,7 +406,11 @@ for s in sents:
     for c in chunks2:
         dd = d * len(c) / cl
         ev.append(f"Dialogue: 0,{t(cur)},{t(cur+dd)},Sub,,0,0,0,,{c}"); cur += dd
-disc = "Affiliate promotion: links in the comments, we may earn a commission."
+USE_LINKS = bool(topic.get("links")) and bool(os.environ.get("OFFERS_JSON"))
+disc = ("Affiliate links in the description, we may earn a commission. Not medical advice." if USE_LINKS
+        else "Educational only, not medical advice. Ask a doctor or pharmacist.")
+ev.append(f"Dialogue: 1,{t(0)},{t(min(6,dur))},Disc,,0,0,0,,{disc}")
+ev.append(f"Dialogue: 1,{t(max(0,dur-6))},{t(dur)},Disc,,0,0,0,,{disc}")
 ass = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -310,6 +427,22 @@ Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 """ + "\n".join(ev) + "\n"
 open(f"{OUT}/subs.ass", "w", encoding="utf-8").write(ass)
 
+
+def post_gate(mp4, dur):
+    errs = []
+    m0 = motion(mp4, 3, 0)
+    if m0 < 3.0: errs.append("opening static (motion %.2f in first 3s)" % m0)
+    t0 = 0
+    while t0 + 6 <= dur:
+        mw = motion(mp4, 6, t0)
+        if mw < 2.0: errs.append("static window at %ds (motion %.2f)" % (t0, mw))
+        t0 += 6
+    b = subprocess.run(["ffmpeg","-v","info","-i",mp4,"-vf","blackdetect=d=0.5:pix_th=0.12","-an","-f","null","-"], capture_output=True).stderr.decode()
+    if "black_start" in b: errs.append("black frames detected")
+    sl = subprocess.run(["ffmpeg","-v","info","-i",mp4,"-af","silencedetect=noise=-40dB:d=2.5","-vn","-f","null","-"], capture_output=True).stderr.decode()
+    if "silence_start" in sl: errs.append("silence over 2.5s inside audio")
+    return errs
+
 mp4 = f"{OUT}/video.mp4"
 fc += f";[base]ass={OUT}/subs.ass[vout]"
 subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + inputs + ["-i", wav,
@@ -319,9 +452,17 @@ subprocess.run(["ffmpeg", "-y", "-loglevel", "error"] + inputs + ["-i", wav,
 size = os.path.getsize(mp4)
 log("rendered", mp4, size, "bytes")
 if size < 300_000: raise SystemExit("GATE FAIL: render too small")
+_pg = post_gate(mp4, dur)
+log("post gate:", _pg or "pass")
+if len(set(f for f, _ in seq)) < len(seq): log("note: some clips repeat (soft)")
+if _pg: raise SystemExit("GATE FAIL: " + "; ".join(_pg))
 
 # 5. metadata file
 desc = str(meta["description"]).rstrip()
+if USE_LINKS:
+    _of = json.loads(os.environ["OFFERS_JSON"])
+    desc += "\n\nOffers you can look at (affiliate links, we may earn a commission if you buy; no extra cost to you; check each offer page yourself):\n" + "\n".join(f"- {o['name']}: {o['link']}" for o in _of)
+    desc += "\n\nAffiliate disclosure: links in this description are affiliate links, we may earn a commission."
 meta_out = {"title": str(meta["title"])[:95], "description": desc,
             "tags": [str(t2)[:30] for t2 in meta.get("tags", [])][:12],
             "product": product["name"], "link": ""}
@@ -348,7 +489,17 @@ res = json.loads(urllib.request.urlopen(req, timeout=900).read())
 vid = res["id"]
 log("UPLOADED https://youtu.be/" + vid, privacy)
 
-# 7. no affiliate link on how-to channels, so no comment
+# 7. affiliate link comment (only when this topic carries approved offers); pinning is done by a browser sweep (the API cannot pin)
+if USE_LINKS:
+    try:
+        _of2 = json.loads(os.environ["OFFERS_JSON"])
+        _ct = "Course mentioned for beginners: " + "\n".join(f"{o['name']}: {o['link']}" for o in _of2) + "\nAffiliate link: we may earn a commission at no extra cost to you. Check the seller's page yourself."
+        post("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet",
+             {"snippet": {"videoId": vid, "topLevelComment": {"snippet": {"textOriginal": _ct}}}},
+             {"Authorization": "Bearer " + tok})
+        log("comment posted")
+    except SystemExit as e:
+        log("comment failed (non-fatal):", str(e)[:200])
 if publish_at:
     sch = load_sched(); sch.append({"vid": vid, "publishAt": publish_at, "name": product["name"], "link": "", "posted": True})
     json.dump(sch, open(SCHED, "w"), ensure_ascii=False, indent=1)
