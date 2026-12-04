@@ -173,7 +173,11 @@ def gate_err(m):
 
 meta, err = None, None
 for attempt in range(5):
-    p2 = prompt if attempt == 0 else prompt + f"\nYour previous answer was rejected: {err}. Write a fresh script that fixes exactly this."
+    if attempt == 0: p2 = prompt
+    elif "length" in (err or "") and meta and meta.get("script"):
+        _w = len(str(meta["script"]).split())
+        p2 = prompt + f"\nEDITOR PASS: this draft has only {_w} words, the target is 300-340. Here is the draft script:\n{meta['script']}\nKeep its structure and clip_queries, add a concrete everyday example to each step and a longer intro and outro until it is about 320 words. Return the full JSON again."
+    else: p2 = prompt + f"\nYour previous answer was rejected: {err}. Write a fresh script that fixes exactly this."
     meta = text_gen(p2)
     err = gate_err(meta)
     log("attempt", attempt + 1, "words", len(str(meta.get("script","")).split()), "gate:", err or "pass")
