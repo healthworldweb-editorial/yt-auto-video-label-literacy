@@ -41,7 +41,8 @@
   {
    "id": 7,
    "title": "What does sell by vs use by vs best before mean",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-05T10:47:41Z"
   },
   {
    "id": 8,
