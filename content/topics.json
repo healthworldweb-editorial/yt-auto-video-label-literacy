@@ -53,7 +53,8 @@
   {
    "id": 9,
    "title": "What is a daily value percent",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-05T22:15:55Z"
   },
   {
    "id": 10,
