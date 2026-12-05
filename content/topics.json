@@ -35,7 +35,8 @@
   {
    "id": 6,
    "title": "How to read an allergen label",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-05T10:27:41Z"
   },
   {
    "id": 7,
