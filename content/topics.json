@@ -71,7 +71,8 @@
   {
    "id": 12,
    "title": "What does natural flavors mean",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-06T22:19:18Z"
   },
   {
    "id": 13,
@@ -220,6 +221,48 @@
   {
    "id": 40,
    "title": "What does unsweetened mean on drinks",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 41,
+   "title": "What does locally grown mean on produce",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 42,
+   "title": "What does fair trade mean on chocolate",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 43,
+   "title": "How to read a tortilla package label",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 44,
+   "title": "What does dry roasted mean on nuts",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 45,
+   "title": "What does stone ground mean on flour",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 46,
+   "title": "What does hearth baked mean on bread",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 47,
+   "title": "What does kettle cooked mean on chips",
    "status": "pending",
    "links": false
   }
