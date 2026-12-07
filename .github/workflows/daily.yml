@@ -73,6 +73,7 @@ jobs:
           TAG="${GITHUB_REPOSITORY#*/}--$VID"
           gh release create "$TAG" $FILES -R healthworldweb-editorial/yt-backup-public --title "$TAG" --notes "Backup of https://youtu.be/$VID" || gh release upload "$TAG" $FILES -R healthworldweb-editorial/yt-backup-public --clobber
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         if: always()
         with: { name: video, path: out/ }
 
