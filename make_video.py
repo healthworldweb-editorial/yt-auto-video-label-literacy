@@ -487,6 +487,13 @@ req = urllib.request.Request(loc, data=open(mp4, "rb").read(), method="PUT",
      headers={"Authorization": "Bearer " + tok, "Content-Type": "video/mp4"})
 res = json.loads(urllib.request.urlopen(req, timeout=900).read())
 vid = res["id"]
+
+try:  # YouTube paid-promotion box (Moh, Dec 7: every upload with an affiliate link)
+    urllib.request.urlopen(urllib.request.Request("https://www.googleapis.com/youtube/v3/videos?part=paidProductPlacementDetails",
+        data=json.dumps({"id": vid, "paidProductPlacementDetails": {"hasPaidProductPlacement": True}}).encode(), method="PUT",
+        headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"}), timeout=60)
+    log("paid-promotion box set", vid)
+except Exception as _e: log("paid-promotion box failed", str(_e)[:120])
 log("UPLOADED https://youtu.be/" + vid, privacy)
 
 # 7. affiliate link comment (only when this topic carries approved offers); pinning is done by a browser sweep (the API cannot pin)
