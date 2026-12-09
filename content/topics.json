@@ -119,7 +119,8 @@
   {
    "id": 20,
    "title": "How to read calories per serving vs per package",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-09T17:08:01Z"
   },
   {
    "id": 21,
