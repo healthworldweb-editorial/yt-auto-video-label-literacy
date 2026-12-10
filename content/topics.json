@@ -137,7 +137,8 @@
   {
    "id": 23,
    "title": "How to read a bread label",
-   "status": "pending"
+   "status": "used",
+   "used_at": "2026-12-10T17:05:49Z"
   },
   {
    "id": 24,
