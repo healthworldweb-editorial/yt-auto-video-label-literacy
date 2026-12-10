@@ -291,7 +291,7 @@ def motion(f, secs=6, start=0):
     if len(fr) < 3: return 0.0
     ds = [sum(abs(x-y) for x, y in zip(a, b))/n for a, b in zip(fr, fr[1:])]
     return sum(ds)/len(ds)
-MIN_CLIP_MOTION = 2.5
+MIN_CLIP_MOTION = 3.2
 mot = {}
 extra = ["person using laptop at desk", "hands writing notes", "person walking street", "hands typing keyboard", "person using smartphone", "woman reading label", "person cooking kitchen", "hands holding bottle", "people walking city", "woman at home", "man working office", "hands cooking", "supermarket shelves", "woman smiling", "family kitchen", "person writing list"]
 def relevant(fn, q):
