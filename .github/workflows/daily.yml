@@ -42,39 +42,3 @@ jobs:
           git add content/state.json content/scheduled.json content/used.log content/topics.json || git add content/state.json
           git commit -m "state: $(date -u +%F_%H%M)" || echo "no state change"
           git push || echo "push failed (non-fatal)"
-      - name: Backup video to GitHub release (for TeraBox sweep)
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          [ -f out/video.mp4 ] || { echo "no video, skip backup"; exit 0; }
-          VID=$(python3 -c "import json;print(json.load(open('content/state.json'))['last']['video'].rsplit('/',1)[-1])")
-          [ -n "$VID" ] || exit 0
-          ffmpeg -y -loglevel error -ss 2 -i out/video.mp4 -frames:v 1 out/thumb.jpg || true
-          python3 - <<'PY'
-          import json,os
-          vid=json.load(open("content/state.json"))["last"]
-          meta=json.load(open("out/meta.json")) if os.path.exists("out/meta.json") else {}
-          json.dump({"video_id":vid["video"].rsplit("/",1)[-1],"url":vid["video"],"product":vid.get("product"),"niche":vid.get("niche"),"run":vid.get("run"),"privacy":vid.get("privacy"),"repo":os.environ.get("GITHUB_REPOSITORY"),"meta":meta},open("out/spec.json","w"),ensure_ascii=False,indent=1)
-          PY
-          FILES="out/video.mp4 out/spec.json"; [ -f out/thumb.jpg ] && FILES="$FILES out/thumb.jpg"
-          gh release create "v-$VID" $FILES --title "$VID" --notes "Backup of https://youtu.be/$VID" || gh release upload "v-$VID" $FILES --clobber
-      - name: Mirror video to public backup repo (fetchable by backup agent)
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ secrets.MIRROR_TOKEN }}
-        run: |
-          [ -f out/video.mp4 ] || { echo "no video, skip mirror"; exit 0; }
-          VID=$(python3 -c "import json;print(json.load(open('content/state.json'))['last']['video'].rsplit('/',1)[-1])")
-          [ -n "$VID" ] || exit 0
-          FILES="out/video.mp4 out/spec.json"; [ -f out/thumb.jpg ] && FILES="$FILES out/thumb.jpg"
-          TAG="${GITHUB_REPOSITORY#*/}--$VID"
-          gh release create "$TAG" $FILES -R healthworldweb-editorial/yt-backup-public --title "$TAG" --notes "Backup of https://youtu.be/$VID" || gh release upload "$TAG" $FILES -R healthworldweb-editorial/yt-backup-public --clobber
-      - uses: actions/upload-artifact@v4
-        continue-on-error: true
-        if: always()
-        with: { name: video, path: out/ }
-
-
