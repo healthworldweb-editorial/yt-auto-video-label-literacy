@@ -185,8 +185,9 @@
   {
    "id": 31,
    "title": "How to read a coffee creamer label",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-13T10:54:31Z"
   },
   {
    "id": 32,
