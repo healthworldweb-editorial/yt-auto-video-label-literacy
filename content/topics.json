@@ -192,8 +192,9 @@
   {
    "id": 32,
    "title": "What does lightly salted mean on food",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-13T16:34:19Z"
   },
   {
    "id": 33,
