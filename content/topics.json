@@ -206,8 +206,9 @@
   {
    "id": 34,
    "title": "What does pole caught mean on tuna",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-14T11:30:32Z"
   },
   {
    "id": 35,
