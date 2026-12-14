@@ -213,8 +213,9 @@
   {
    "id": 35,
    "title": "What does pasteurized mean on juice",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-14T17:07:47Z"
   },
   {
    "id": 36,
