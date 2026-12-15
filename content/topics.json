@@ -227,8 +227,9 @@
   {
    "id": 37,
    "title": "What does extra virgin mean on oil",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-15T11:07:58Z"
   },
   {
    "id": 38,
@@ -395,6 +396,24 @@
   {
    "id": 65,
    "title": "What does unrefined mean on oil",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 66,
+   "title": "What does steam pasteurized mean on almonds",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 67,
+   "title": "What does stone milled mean on grain",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 68,
+   "title": "What does pit smoked mean on salt",
    "status": "pending",
    "links": false
   }
