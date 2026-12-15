@@ -234,8 +234,9 @@
   {
    "id": 38,
    "title": "What does nitrate free mean on deli meat",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-15T17:00:09Z"
   },
   {
    "id": 39,
