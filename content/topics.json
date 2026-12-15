@@ -241,8 +241,9 @@
   {
    "id": 39,
    "title": "How to read a dry pasta label",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-15T22:46:15Z"
   },
   {
    "id": 40,
