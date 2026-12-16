@@ -248,8 +248,9 @@
   {
    "id": 40,
    "title": "What does unsweetened mean on drinks",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-16T10:21:58Z"
   },
   {
    "id": 41,
@@ -416,6 +417,24 @@
   {
    "id": 68,
    "title": "What does pit smoked mean on salt",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 69,
+   "title": "What does wood fired mean on crackers",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 70,
+   "title": "How to read an oatmeal canister label",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 71,
+   "title": "What does hand selected mean on produce",
    "status": "pending",
    "links": false
   }
