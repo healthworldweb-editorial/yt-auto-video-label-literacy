@@ -262,8 +262,9 @@
   {
    "id": 42,
    "title": "What does fair trade mean on chocolate",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-16T22:09:10Z"
   },
   {
    "id": 43,
