@@ -276,8 +276,9 @@
   {
    "id": 44,
    "title": "What does dry roasted mean on nuts",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-17T16:09:52Z"
   },
   {
    "id": 45,
