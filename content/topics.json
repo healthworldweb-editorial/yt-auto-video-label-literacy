@@ -297,8 +297,9 @@
   {
    "id": 47,
    "title": "What does kettle cooked mean on chips",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-18T16:06:33Z"
   },
   {
    "id": 48,
