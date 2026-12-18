@@ -290,8 +290,9 @@
   {
    "id": 46,
    "title": "What does hearth baked mean on bread",
-   "status": "pending",
-   "links": false
+   "status": "used",
+   "links": false,
+   "used_at": "2026-12-18T10:14:54Z"
   },
   {
    "id": 47,
@@ -458,6 +459,24 @@
   {
    "id": 74,
    "title": "What does stone crushed mean on tomatoes",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 75,
+   "title": "What does air chilled mean on chicken",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 76,
+   "title": "What does high pressure processed mean",
+   "status": "pending",
+   "links": false
+  },
+  {
+   "id": 77,
+   "title": "What does slow cooked mean on canned goods",
    "status": "pending",
    "links": false
   }
