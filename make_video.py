@@ -488,11 +488,13 @@ req = urllib.request.Request(loc, data=open(mp4, "rb").read(), method="PUT",
 res = json.loads(urllib.request.urlopen(req, timeout=900).read())
 vid = res["id"]
 
-try:  # YouTube paid-promotion box (Moh, Dec 7: every upload with an affiliate link)
+# Use the actual affiliate offers already rendered into this upload.
+has_paid_promotion = USE_LINKS and bool(_of)
+try:
     urllib.request.urlopen(urllib.request.Request("https://www.googleapis.com/youtube/v3/videos?part=paidProductPlacementDetails",
-        data=json.dumps({"id": vid, "paidProductPlacementDetails": {"hasPaidProductPlacement": True}}).encode(), method="PUT",
+        data=json.dumps({"id": vid, "paidProductPlacementDetails": {"hasPaidProductPlacement": has_paid_promotion}}).encode(), method="PUT",
         headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"}), timeout=60)
-    log("paid-promotion box set", vid)
+    log("paid-promotion box set", vid, has_paid_promotion)
 except Exception as _e: log("paid-promotion box failed", str(_e)[:120])
 log("UPLOADED https://youtu.be/" + vid, privacy)
 
