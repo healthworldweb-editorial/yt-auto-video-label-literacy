@@ -1,0 +1,12 @@
+{
+ "channel": "label-literacy",
+ "note": "Every video carries one comment. kind=affiliate uses the exact saved hoplink; kind=related points at one of our own published guides. The disclosure line is always last and is added by comment_links.py.",
+ "default": [
+  {
+   "kind": "related",
+   "label": "Related guide",
+   "name": "Serving size traps",
+   "link": "https://healthworldweb-editorial.github.io/serving-size-traps.html"
+  }
+ ]
+}

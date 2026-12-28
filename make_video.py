@@ -498,17 +498,23 @@ try:
 except Exception as _e: log("paid-promotion box failed", str(_e)[:120])
 log("UPLOADED https://youtu.be/" + vid, privacy)
 
-# 7. affiliate link comment (only when this topic carries approved offers); pinning is done by a browser sweep (the API cannot pin)
-if USE_LINKS:
-    try:
-        _of2 = json.loads(os.environ["OFFERS_JSON"])
-        _ct = "Course mentioned for beginners: " + "\n".join(f"{o['name']}: {o['link']}" for o in _of2) + "\nAffiliate link: we may earn a commission at no extra cost to you. Check the seller's page yourself."
+# 7. link comment: every video carries one (owner rule 2026-12-28). The text comes from
+# content/offers.json through comment_links.py, so the link is committed and reviewable;
+# pinning is a browser sweep (the API cannot pin).
+try:
+    import comment_links
+    _ct = comment_links.build(topic.get("id"))
+    if _ct:
         post("https://www.googleapis.com/youtube/v3/commentThreads?part=snippet",
              {"snippet": {"videoId": vid, "topLevelComment": {"snippet": {"textOriginal": _ct}}}},
              {"Authorization": "Bearer " + tok})
         log("comment posted")
-    except SystemExit as e:
-        log("comment failed (non-fatal):", str(e)[:200])
+    else:
+        log("COMMENT MISSING: content/offers.json has no link for this channel")
+except SystemExit as e:
+    log("comment failed (non-fatal):", str(e)[:200])
+except Exception as e:
+    log("comment failed (non-fatal):", str(e)[:200])
 if publish_at:
     sch = load_sched(); sch.append({"vid": vid, "publishAt": publish_at, "name": product["name"], "link": "", "posted": True})
     json.dump(sch, open(SCHED, "w"), ensure_ascii=False, indent=1)
