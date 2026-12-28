@@ -22,6 +22,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python3 refresh_topics.py
       - name: Make and upload how-to video
+        id: produce
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
@@ -42,3 +43,29 @@ jobs:
           git add content/state.json content/scheduled.json content/used.log content/topics.json || git add content/state.json
           git commit -m "state: $(date -u +%F_%H%M)" || echo "no state change"
           git push || echo "push failed (non-fatal)"
+      - name: Persist MP4, spec and thumbnail (fails loudly)
+        if: ${{ !cancelled() && steps.produce.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          VID=$(python3 -c "import json;print(json.load(open('content/state.json'))['last']['video'].rsplit('/',1)[-1])")
+          echo "persisting release for $VID"
+          ffmpeg -y -loglevel error -ss 2 -i out/video.mp4 -frames:v 1 out/thumb.jpg || true
+          python3 - <<'PYSPEC'
+          import json, os
+          s = json.load(open('content/state.json'))['last']
+          meta = json.load(open('out/meta.json')) if os.path.exists('out/meta.json') else {}
+          json.dump({'video_id': s['video'].rsplit('/',1)[-1], 'url': s['video'], 'product': s.get('product'), 'niche': s.get('niche'), 'run': s.get('run'), 'privacy': s.get('privacy'), 'repo': os.environ.get('GITHUB_REPOSITORY'), 'meta': meta}, open('out/spec.json','w'), ensure_ascii=False, indent=1)
+          PYSPEC
+          missing=0
+          for f in out/video.mp4 out/spec.json out/thumb.jpg; do
+            if [ -s "$f" ]; then echo "kept $f ($(stat -c%s "$f") bytes)"; else echo "::error::$f missing or empty after publish"; missing=1; fi
+          done
+          if [ "$missing" = "1" ]; then exit 1; fi
+          gh release create "v-$VID" out/video.mp4 out/spec.json out/thumb.jpg --title "$VID" --notes "Backup of https://youtu.be/$VID" || gh release upload "v-$VID" out/video.mp4 out/spec.json out/thumb.jpg --clobber
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: video
+          path: out/
