@@ -25,6 +25,8 @@ AFFILIATE_TAIL = ("Affiliate disclosure: the link above is an affiliate link, so
                   "Check the seller's page and its current terms yourself.")
 RELATED_TAIL = ("Educational link: our own guide, written from public label, price and "
                 "document information. Not medical or financial advice.")
+NO_LINK_TAIL = ("Affiliate disclosure: this video carries no affiliate links, so there is "
+                "nothing to disclose here.")
 
 
 def _entries(topic_id=None):
@@ -37,18 +39,47 @@ def _entries(topic_id=None):
     return data.get("default") or []
 
 
+APPROVED_ARTICLE_HOSTS = ("healthworldweb.com", "www.healthworldweb.com")
+
+
+def _approved_article(link):
+    host = urllib.parse.urlsplit(link).netloc.lower()
+    return host in APPROVED_ARTICLE_HOSTS
+
+
 def build(topic_id=None):
-    """Return the comment text, or None when no link is configured."""
+    """Return the comment text, or None when no approved link is configured.
+
+    Owner rules (2026-12-29): the first line is exactly "Official website: <link>"
+    for an affiliate offer; an article line may only point at one of our own
+    three sites (a healthworldweb-editorial.github.io guide does not qualify and
+    is dropped); the disclosure sentence is always the last line.
+    """
     entries = [e for e in _entries(topic_id) if e.get("link")]
-    if not entries:
-        return None
-    lines, affiliate = [], False
+    aff = [e for e in entries if e.get("kind") == "affiliate"]
+    art = []
     for e in entries:
-        label = e.get("label") or ("Offer" if e.get("kind") == "affiliate" else "Related guide")
-        lines.append("%s: %s - %s" % (label, e.get("name", ""), e["link"]))
-        affiliate = affiliate or (e.get("kind") == "affiliate")
+        if e.get("kind") == "affiliate":
+            continue
+        if _approved_article(e["link"]):
+            art.append(e)
+        else:
+            print("comment_links: dropping article link %s (host is not one of our sites)"
+                  % e["link"], flush=True)
+    if not aff and not art:
+        # No affiliate offer and no article on one of our own sites: keep a
+        # disclosure-only comment rather than leaving the video without one.
+        return NO_LINK_TAIL
+    lines = []
+    for e in aff:
+        lines.append("Official website: %s" % e["link"])
+    for e in aff:
+        if e.get("name"):
+            lines.append(e["name"])
+    for e in art:
+        lines.append("Related article: %s - %s" % (e.get("name", ""), e["link"]))
     lines.append("")
-    lines.append(AFFILIATE_TAIL if affiliate else RELATED_TAIL)
+    lines.append(AFFILIATE_TAIL if aff else RELATED_TAIL)
     return "\n".join(lines)
 
 
