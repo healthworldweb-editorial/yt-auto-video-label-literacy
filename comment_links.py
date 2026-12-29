@@ -39,7 +39,9 @@ def _entries(topic_id=None):
     return data.get("default") or []
 
 
-APPROVED_ARTICLE_HOSTS = ("healthworldweb.com", "www.healthworldweb.com")
+APPROVED_ARTICLE_HOSTS = ("healthworldweb.com", "www.healthworldweb.com",
+                          "healthysupplements.us", "www.healthysupplements.us",
+                          "miaxxx.us", "www.miaxxx.us")
 
 
 def _approved_article(link):
